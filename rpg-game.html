@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronicle of Fate</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg-deep: #050508;
+    --bg-panel: #0d0d14;
+    --bg-card: #11111c;
+    --border: #1e1e35;
+    --border-glow: #3a2d6e;
+    --accent-purple: #7c3aed;
+    --accent-gold: #d4a017;
+    --accent-green: #16a34a;
+    --accent-red: #dc2626;
+    --accent-blue: #2563eb;
+    --accent-teal: #0d9488;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #4a5568;
+    --rare: #3b82f6;
+    --epic: #a855f7;
+    --mythic: #f97316;
+    --legendary: #eab308;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(124,58,237,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 80% 80%, rgba(16,163,74,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* TOP BAR */
+  #topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(5,5,8,0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    backdrop-filter: blur(12px);
+  }
+
+  .topbar-left {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .topbar-left span { cursor: pointer; transition: color .2s; }
+  .topbar-left span:hover { color: var(--accent-purple); }
+
+  .topbar-right {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .stat-pill {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .pill-gold { background: rgba(212,160,23,0.15); color: var(--accent-gold); border: 1px solid rgba(212,160,23,0.3); }
+  .pill-xp   { background: rgba(37,99,235,0.15);  color: #60a5fa; border: 1px solid rgba(37,99,235,0.3); }
+  .pill-pwr  { background: rgba(124,58,237,0.15); color: #c084fc; border: 1px solid rgba(124,58,237,0.3); }
+
+  /* NAV */
+  #nav {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px;
+    background: rgba(13,13,20,0.8);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    padding: 7px 20px;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all .2s;
+    text-transform: uppercase;
+  }
+  .nav-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+  .nav-btn.active {
+    background: rgba(124,58,237,0.2);
+    border-color: var(--accent-purple);
+    color: #c084fc;
+  }
+
+  /* MAIN */
+  #main {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* PANELS */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--accent-purple);
+    text-align: center;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* HOME */
+  .char-info { font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+  .char-info strong { color: var(--text-primary); }
+  .char-info .bonus { color: var(--accent-gold); font-size: 12px; }
+
+  .directive-box {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: rgba(212,160,23,0.08);
+    border: 1px solid rgba(212,160,23,0.25);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--accent-gold);
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .progress-bar-wrap { margin: 8px 0; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .progress-bar {
+    height: 18px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    transition: width .5s ease;
+    border-radius: 4px;
+  }
+  .progress-fill.purple { background: linear-gradient(90deg, #5b21b6, #7c3aed); }
+  .progress-fill.green  { background: linear-gradient(90deg, #065f46, #16a34a); }
+  .progress-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    pointer-events: none;
+  }
+
+  .btn-main {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    transition: all .2s;
+  }
+  .btn-green  { background: linear-gradient(135deg,#065f46,#16a34a); color: #fff; }
+  .btn-green:hover { filter: brightness(1.15); }
+  .btn-gold   { background: linear-gradient(135deg,#78350f,#d4a017); color: #fff; }
+  .btn-gold:hover { filter: brightness(1.15); }
+  .btn-purple { background: linear-gradient(135deg,#4c1d95,#7c3aed); color: #fff; }
+  .btn-purple:hover { filter: brightness(1.15); }
+  .btn-red    { background: linear-gradient(135deg,#7f1d1d,#dc2626); color: #fff; }
+  .btn-red:hover { filter: brightness(1.15); }
+  .btn-sm {
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 1px;
+    transition: all .2s;
+  }
+
+  /* IDLE TRAINING */
+  .idle-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .idle-name { font-size: 14px; font-weight: 600; }
+  .idle-xp   { font-size: 12px; color: #60a5fa; }
+  .idle-desc { font-size: 11px; color: var(--text-dim); flex: 1; text-align: center; }
+  .idle-btns { display: flex; gap: 6px; }
+
+  /* TRAIN */
+  .stat-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  .stat-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .stat-name { font-size: 15px; font-weight: 700; }
+  .stat-val  { font-size: 22px; font-weight: 700; color: var(--accent-gold); }
+  .stat-xpcost { font-size: 12px; color: var(--text-secondary); }
+  .stat-desc { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+  .stat-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .stat-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border-glow);
+    background: rgba(124,58,237,0.1);
+    color: var(--text-primary);
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .2s;
+  }
+  .stat-btn:hover { background: rgba(124,58,237,0.3); }
+  .stat-btn.go { background: var(--accent-green); border-color: var(--accent-green); color: #fff; }
+  .stat-btn.go:hover { filter: brightness(1.15); }
+
+  /* INVENTORY */
+  .item-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .item-name { font-size: 14px; font-weight: 600; }
+  .item-meta { font-size: 11px; color: var(--text-secondary); }
+  .rarity-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-rare { background: var(--rare); }
+  .dot-epic { background: var(--epic); }
+  .dot-mythic { background: var(--mythic); }
+  .dot-legendary { background: var(--legendary); }
+  .dot-common { background: #6b7280; }
+
+  .equipped-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(22,163,74,0.15);
+    color: var(--accent-green);
+    border: 1px solid rgba(22,163,74,0.3);
+    font-weight: 700;
+  }
+
+  /* SKILL SLOTS */
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .skill-slot {
+    aspect-ratio: 1;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    padding: 6px;
+    gap: 3px;
+  }
+  .skill-slot.filled { border-color: var(--accent-purple); background: rgba(124,58,237,0.12); }
+  .skill-slot.locked { opacity: 0.4; cursor: not-allowed; }
+  .skill-slot:hover:not(.locked) { border-color: var(--accent-purple); transform: scale(1.04); }
+
+  /* SHOP */
+  .shop-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .shop-item-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .shop-item-sub  { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .shop-price { font-size: 13px; font-weight: 700; color: var(--accent-gold); margin-bottom: 8px; }
+
+  /* COMBAT */
+  #combat-arena { max-width: 700px; margin: 0 auto; }
+  .combatant-bar {
+    padding: 14px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .cb-player { background: rgba(22,163,74,0.08); border-color: rgba(22,163,74,0.25); }
+  .cb-enemy  { background: rgba(220,38,38,0.08); border-color: rgba(220,38,38,0.25); }
+  .cb-name { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .cb-enemy .cb-name { color: #f87171; }
+  .cb-player .cb-name { color: #4ade80; }
+
+  .hp-bar, .mana-bar {
+    height: 16px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 5px;
+    position: relative;
+  }
+  .hp-fill   { background: linear-gradient(90deg,#065f46,#16a34a); height: 100%; transition: width .4s; border-radius: 4px; }
+  .mana-fill { background: linear-gradient(90deg,#1e3a8a,#3b82f6); height: 100%; transition: width .4s; border-radius: 4px; }
+  .bar-text {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 11px; font-weight: 700; color: #fff;
+  }
+  .enemy-hp-fill { background: linear-gradient(90deg,#7f1d1d,#dc2626); }
+
+  .combat-log {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    min-height: 120px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .log-line { border-bottom: 1px solid rgba(255,255,255,0.03); padding: 2px 0; }
+  .log-player { color: #86efac; }
+  .log-enemy  { color: #fca5a5; }
+  .log-system { color: var(--accent-gold); }
+
+  .skill-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .skill-combat-btn {
+    padding: 10px 16px;
+    border-radius: 6px;
+    border: none;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .skill-combat-btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+  .scb-strike  { background: linear-gradient(135deg,#1a4731,#16a34a); color: #fff; }
+  .scb-block   { background: linear-gradient(135deg,#1e3a5f,#2563eb); color: #fff; }
+  .scb-flee    { background: linear-gradient(135deg,#450a0a,#dc2626); color: #fff; }
+  .scb-skip    { background: linear-gradient(135deg,#1c1c2e,#374151); color: #9ca3af; }
+  .scb-mana    { background: linear-gradient(135deg,#2e1065,#7c3aed); color: #fff; }
+  .scb-spirit  { background: linear-gradient(135deg,#0f3b3b,#0d9488); color: #fff; }
+
+  /* STORY MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 12px;
+    padding: 28px;
+    max-width: 500px;
+    width: 90%;
+    position: relative;
+  }
+  .modal-title { font-family: 'Cinzel', serif; font-size: 16px; color: #c084fc; margin-bottom: 6px; }
+  .modal-speaker { font-size: 13px; color: var(--accent-gold); font-weight: 700; margin-bottom: 10px; }
+  .modal-body { font-size: 14px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 16px; }
+  .modal-note { font-size: 12px; color: #f97316; text-align: center; margin-bottom: 14px; }
+  .modal-choice {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all .2s;
+  }
+  .modal-choice:hover { background: rgba(124,58,237,0.15); border-color: var(--accent-purple); }
+  .modal-choice .pull { font-size: 11px; color: #f97316; display: block; margin-top: 3px; }
+  .modal-close {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: rgba(220,38,38,0.2);
+    border: 1px solid rgba(220,38,38,0.4);
+    color: #f87171;
+    border-radius: 50%;
+    width: 26px; height: 26px;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+  }
+  .modal-close:hover { background: rgba(220,38,38,0.4); }
+
+  /* NOTIFICATIONS */
+  #notif-container {
+    position: fixed;
+    top: 70px; right: 16px;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .notif {
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    animation: slideIn .3s ease, fadeOut .3s ease 2.7s forwards;
+    min-width: 200px;
+  }
+  .notif-success { background: rgba(22,163,74,0.2); border: 1px solid rgba(22,163,74,0.4); color: #4ade80; }
+  .notif-info    { background: rgba(37,99,235,0.2); border: 1px solid rgba(37,99,235,0.4); color: #93c5fd; }
+  .notif-warn    { background: rgba(212,160,23,0.2); border: 1px solid rgba(212,160,23,0.4); color: var(--accent-gold); }
+
+  @keyframes slideIn { from { opacity:0; transform: translateX(30px); } to { opacity:1; transform: translateX(0); } }
+  @keyframes fadeOut { from { opacity:1; } to { opacity:0; } }
+
+  /* MISC */
+  .section-divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .badge-gold { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(212,160,23,0.15); color: var(--accent-gold); border: 1px solid rgba(212,160,23,0.3); font-weight: 700; }
+  .badge-green { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(22,163,74,0.15); color: #4ade80; border: 1px solid rgba(22,163,74,0.3); font-weight: 700; }
+
+  .zone-name { font-family: 'Cinzel', serif; font-size: 18px; color: var(--accent-gold); font-weight: 600; margin-bottom: 4px; }
+  .zone-sub  { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .zone-req  { font-size: 12px; color: var(--accent-red); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="topbar-left">
+    <span>排行榜</span>
+    <span>獎勵</span>
+    <span>公會</span>
+    <span>成就</span>
+    <span>天塔</span>
+    <span>轉生</span>
+    <span>設定</span>
+  </div>
+  <div class="topbar-right">
+    <div class="stat-pill pill-gold">$<span id="hud-coins">20,434</span></div>
+    <div class="stat-pill pill-xp">XP: <span id="hud-xp">9,512</span></div>
+    <div class="stat-pill pill-pwr">PWR:<span id="hud-pwr">636</span></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div id="nav">
+  <button class="nav-btn active" onclick="switchTab('home')">首頁</button>
+  <button class="nav-btn" onclick="switchTab('missions')">任務</button>
+  <button class="nav-btn" onclick="switchTab('train')">訓練</button>
+  <button class="nav-btn" onclick="switchTab('inventory')">背包</button>
+  <button class="nav-btn" onclick="switchTab('combat')">戰鬥</button>
+  <button class="nav-btn" onclick="switchTab('shop')">商店</button>
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notif-container"></div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- ===== HOME ===== -->
+  <div id="tab-home" class="tab-content active">
+    <div class="grid-2">
+      <!-- Left -->
+      <div>
+        <div class="panel">
+          <div class="panel-title">命運編年史</div>
+          <div class="char-info">
+            <strong>威力 636 | 靈魂騎士</strong><br>
+            祝福：靈魂親和 | 種族：人類 [普通]<br>
+            命運傾向：驕傲 | 牽引：12<br>
+            路線鎖定：等待最終回歸<br>
+            現行契約：賽克美特 | 協議：1/1<br>
+            潛力：覺醒 | XP x1.15<br>
+            訓練：14 | 任務：67<br>
+            <span class="bonus">種族加成：人類 [普通] | 力量 x1.05, 速度 x1.05, 耐力 x1.05</span>
+          </div>
+          <div class="directive-box">
+            目標：進入第8區完成Arc 7：怠惰邪教獵殺
+          </div>
+          <div class="section-divider"></div>
+          <!-- Rookie Path -->
+          <div style="font-size:12px; color:var(--text-dim); letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">新手路徑</div>
+          <div style="font-size:13px; line-height:2; color:#4ade80;">
+            ✓ 訓練一次<br>✓ 完成1個區域任務<br>✓ 做出1個故事選擇<br>✓ 抽取祝福<br>✓ 擊敗1個首領
+          </div>
+          <div class="section-divider"></div>
+          <!-- Return Reward -->
+          <div style="font-size:12px; color:var(--text-dim); letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">回歸獎勵</div>
+          <div style="font-size:13px; color:var(--accent-gold); font-weight:600; margin-bottom:4px;">連續回歸：1</div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">今日領取金幣與XP，每第3天額外獎勵</div>
+          <button class="btn-main btn-gold" onclick="claimReturn()">每日回歸</button>
+        </div>
+      </div>
+      <!-- Right -->
+      <div>
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="panel-title">區域進度</div>
+          <div class="zone-name">第7區：幻翼高速公路</div>
+          <div class="zone-sub">隨獵隊前進，切開迷霧前行</div>
+          <div class="zone-req">所需威力：280</div>
+          <div class="section-divider"></div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label"><span>任務：<span id="zone-tasks">0</span>/4</span></div>
+            <div class="progress-bar">
+              <div class="progress-fill purple" id="zone-task-bar" style="width:0%"></div>
+              <div class="progress-center" id="zone-task-pct">0%</div>
+            </div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label"><span>邪教偵察：<span id="zone-scouts">0</span>/1</span></div>
+            <div class="progress-bar">
+              <div class="progress-fill green" id="zone-scout-bar" style="width:0%"></div>
+              <div class="progress-center" id="zone-scout-pct">0%</div>
+            </div>
+          </div>
+          <button class="btn-main btn-green" onclick="doZoneTask()" style="margin-top:10px;">執行區域任務</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">掛機訓練</div>
+          <div class="idle-row">
+            <div>
+              <div class="idle-name">冥想 <span class="idle-xp">+5 XP</span></div>
+              <div class="idle-desc" id="idle-med-desc">閒置 | Lv.4 XP x2.40 | 升級 $3513</div>
+            </div>
+            <div class="idle-btns">
+              <button class="btn-sm btn-gold" onclick="upgradeIdle('med')">升級</button>
+              <button class="btn-sm btn-green" id="idle-med-btn" onclick="toggleIdle('med')">開始</button>
+            </div>
+          </div>
+          <div class="idle-row">
+            <div>
+              <div class="idle-name">鍛鍊身體 <span class="idle-xp">+8 XP</span></div>
+              <div class="idle-desc" id="idle-body-desc">閒置 | Lv.5 XP x2.75 | 升級 $11595</div>
+            </div>
+            <div class="idle-btns">
+              <button class="btn-sm btn-gold" onclick="upgradeIdle('body')">升級</button>
+              <button class="btn-sm btn-green" id="idle-body-btn" onclick="toggleIdle('body')">開始</button>
+            </div>
+          </div>
+          <div class="idle-row">
+            <div>
+              <div class="idle-name">計畫 <span class="idle-xp">+3 XP</span></div>
+              <div class="idle-desc" id="idle-plan-desc">閒置 | Lv.0 XP x1.00 | 升級 $180</div>
+            </div>
+            <div class="idle-btns">
+              <button class="btn-sm btn-gold" onclick="upgradeIdle('plan')">升級</button>
+              <button class="btn-sm btn-green" id="idle-plan-btn" onclick="toggleIdle('plan')">開始</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MISSIONS ===== -->
+  <div id="tab-missions" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">可用任務</div>
+      <div id="missions-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== TRAIN ===== -->
+  <div id="tab-train" class="tab-content">
+    <div class="grid-2">
+      <div>
+        <div class="panel" style="margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+            <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#5b21b6,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:20px;">⚔</div>
+            <div>
+              <div style="font-size:16px;font-weight:700;">ryuki615</div>
+              <div style="font-size:12px;color:var(--text-secondary);">Lv.636 | 轉生1 | x1.3</div>
+            </div>
+          </div>
+          <div class="progress-bar" style="margin-bottom:6px;">
+            <div class="progress-fill green" style="width:100%"></div>
+            <div class="bar-text">368/368</div>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="background:linear-gradient(90deg,#1e3a8a,#7c3aed);width:100%"></div>
+            <div class="bar-text" id="xp-bar-text">9,512 XP 可用</div>
+          </div>
+          <div class="section-divider"></div>
+          <div style="font-size:12px;line-height:1.9;color:var(--text-secondary);">
+            祝福：靈魂親和 [史詩]<br>
+            魔法：陰<br>
+            種族：人類 [普通]<br>
+            <span class="bonus">種族加成：力量x1.05, 速度x1.05, 耐力x1.05</span><br>
+            <span class="bonus">潛力：覺醒 | XP x1.15</span>
+          </div>
+          <div class="section-divider"></div>
+          <button class="btn-main btn-purple" onclick="rollBlessing()" style="margin-bottom:8px;">抽取祝福</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-title">戰鬥數值</div>
+          <div id="stats-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== INVENTORY ===== -->
+  <div id="tab-inventory" class="tab-content">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">裝備</div>
+        <div style="font-size:13px; margin-bottom:12px;">
+          <span style="color:var(--accent-green);">武器：巫術因子印記</span><br>
+          <span style="color:var(--accent-gold);">飾品：羅斯瓦爾徽章</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn-sm btn-purple" onclick="setWeaponTab('weapons')">武器</button>
+          <button class="btn-sm" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary);" onclick="setWeaponTab('accessories')">飾品</button>
+        </div>
+        <div id="weapon-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">戰鬥技能</div>
+        <div class="skill-grid" id="skill-slots"></div>
+        <div class="section-divider"></div>
+        <div id="skill-library"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COMBAT ===== -->
+  <div id="tab-combat" class="tab-content">
+    <div id="combat-arena">
+      <div id="combat-idle" style="text-align:center;padding:40px;">
+        <div style="font-size:40px;margin-bottom:12px;">⚔️</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:8px;">準備戰鬥</div>
+        <div style="font-size:14px;color:var(--text-secondary);margin-bottom:20px;">選擇對手開始戰鬥</div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-main btn-green" style="width:160px;" onclick="startCombat('邪教偵察兵',210,120,30)">邪教偵察兵<br><small style="font-weight:400">威力210</small></button>
+          <button class="btn-main btn-purple" style="width:160px;" onclick="startCombat('幻翼騎士',450,280,60)">幻翼騎士<br><small style="font-weight:400">威力450</small></button>
+          <button class="btn-main btn-red" style="width:160px;" onclick="startCombat('怠惰邪教首領',900,520,120)">怠惰邪教首領<br><small style="font-weight:400">威力900</small></button>
+        </div>
+      </div>
+      <div id="combat-active" style="display:none;">
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="combatant-bar cb-player">
+            <div class="cb-name">ryuki615 (Lv636)</div>
+            <div class="hp-bar">
+              <div class="hp-fill" id="p-hp-fill" style="width:100%"></div>
+              <div class="bar-text" id="p-hp-text">368/368</div>
+            </div>
+            <div class="mana-bar">
+              <div class="mana-fill" id="p-mana-fill" style="width:100%"></div>
+              <div class="bar-text" id="p-mana-text">63/63</div>
+            </div>
+          </div>
+          <div class="combatant-bar cb-enemy">
+            <div class="cb-name" id="e-name">敵人</div>
+            <div class="hp-bar">
+              <div class="hp-fill enemy-hp-fill" id="e-hp-fill" style="width:100%"></div>
+              <div class="bar-text" id="e-hp-text">420/420</div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:13px;color:var(--accent-gold);margin-bottom:8px;" id="combat-prompt">選擇技能</div>
+        <div class="combat-log" id="combat-log"></div>
+        <div class="skill-btns" id="skill-btns">
+          <button class="skill-combat-btn scb-strike" onclick="doAction('strike')">普通攻擊</button>
+          <button class="skill-combat-btn scb-block" onclick="doAction('block')">格擋</button>
+          <button class="skill-combat-btn scb-flee" onclick="doAction('flee')">逃跑</button>
+          <button class="skill-combat-btn scb-skip" onclick="doAction('skip')">跳過回合</button>
+          <button class="skill-combat-btn scb-mana" onclick="doAction('mana')">魔力爆發 (10魔力)</button>
+          <button class="skill-combat-btn scb-spirit" onclick="doAction('spirit')">靈魂護盾 (10魔力)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SHOP ===== -->
+  <div id="tab-shop" class="tab-content">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">盧古尼卡市場</div>
+        <div style="text-align:center;font-size:16px;font-weight:700;color:var(--accent-gold);margin-bottom:4px;">你的金幣：$<span id="shop-coins">20,434</span></div>
+        <div style="text-align:center;font-size:12px;color:var(--text-secondary);margin-bottom:14px;">每日庫存：4件商品 | 刷新：09:46:24</div>
+        <div class="grid-2">
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--rare);">騎士之刃</div>
+            <div class="shop-item-sub">武器 | 稀有 | +18% 首領傷害</div>
+            <div class="shop-price">已擁有</div>
+            <button class="btn-sm badge-green">已擁有</button>
+          </div>
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--epic);">羅斯瓦爾徽章</div>
+            <div class="shop-item-sub">飾品 | 史詩 | +18% 閃避</div>
+            <div class="shop-price">已擁有</div>
+            <button class="btn-sm badge-green">已擁有</button>
+          </div>
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--legendary);">龍鱗鎧甲</div>
+            <div class="shop-item-sub">飾品 | 傳說 | -22% 受到傷害</div>
+            <div class="shop-price">$25,000</div>
+            <button class="btn-sm btn-purple" onclick="buyItem('龍鱗鎧甲',25000)">購買</button>
+          </div>
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--text-secondary);">旅者斗篷</div>
+            <div class="shop-item-sub">飾品 | 普通 | +12% 訓練收益</div>
+            <div class="shop-price">已擁有</div>
+            <button class="btn-sm badge-green">已擁有</button>
+          </div>
+        </div>
+        <div class="section-divider"></div>
+        <div style="background:rgba(212,160,23,0.05);border:1px solid rgba(212,160,23,0.2);border-radius:8px;padding:14px;">
+          <div style="font-size:14px;font-weight:700;color:var(--accent-gold);margin-bottom:6px;">皇家遺物抽取</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">在高級遺物中抽取，有機會獲得傳說物品</div>
+          <div style="font-size:12px;color:var(--accent-purple);margin-bottom:10px;">池：填充 + 高級遺物 | 頭獎：巫術級</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">保底一件遺物 | 費用：$12,000 | 已用：0/4</div>
+          <button class="btn-main btn-gold" onclick="doRelic()">抽取遺物</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Robux 商店</div>
+        <div class="grid-2" id="robux-shop">
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--epic);">靈氛怪物套裝</div>
+            <div class="shop-item-sub">巫術因子 | 種族：人類 | +200光環</div>
+            <div class="shop-price" style="color:#f97316;">R$ 199</div>
+            <button class="btn-sm btn-purple">購買</button>
+          </div>
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--legendary);">艾米莉雅套裝</div>
+            <div class="shop-item-sub">靈魂親和 | 種族：半精靈 | +300光環</div>
+            <div class="shop-price" style="color:#f97316;">R$ 349</div>
+            <button class="btn-sm btn-purple">購買</button>
+          </div>
+          <div class="shop-item">
+            <div class="shop-item-name" style="color:var(--rare);">朱利斯套裝</div>
+            <div class="shop-item-sub">騎士之姿 | 種族：人類 | +100光環</div>
+            <div class="shop-price" style="color:#f97316;">R$ 99</div>
+            <button class="btn-sm btn-purple">購買</button>
+          </div>
+          <div class="shop-item" style="border-color:rgba(220,38,38,0.4);">
+            <div class="shop-item-name" style="color:#f97316;">萊因哈德套裝</div>
+            <div class="shop-item-sub" style="color:#f97316;">最佳種族+祝福！</div>
+            <div class="shop-item-sub">龍之恩寵 | 人類聖者 | +500光環</div>
+            <div class="shop-price" style="color:#f97316;">R$ 999</div>
+            <button class="btn-sm btn-red">購買</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- STORY MODAL -->
+<div class="modal-overlay" id="story-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modal-title">Arc 7 — 怠惰邪教獵殺</div>
+    <div class="modal-speaker" id="modal-speaker">奥托</div>
+    <div class="modal-body" id="modal-body">巫術邪教不斷變換路線。若我們錯過一次，他們將屠殺護送隊。</div>
+    <div class="modal-note">此決定將改變你的未來路線</div>
+    <div id="modal-choices"></div>
+    <div style="text-align:center;font-size:11px;color:var(--text-dim);margin-top:8px;">場景 1/2</div>
+  </div>
+</div>
+
+<script>
+// ============ GAME STATE ============
+const G = {
+  coins: 20434,
+  xp: 9512,
+  power: 636,
+  stats: { str: 255, spd: 107, end: 130, per: 111, mana: 5 },
+  statXpCost: { str: 784, spd: 277, end: 335, per: 287, mana: 22 },
+  hp: 368, maxHp: 368,
+  manaPool: 63, maxMana: 63,
+  zoneTasks: 0, zoneTasksMax: 4,
+  zoneScouts: 0, zoneScoutsMax: 1,
+  idle: { med: false, body: false, plan: false },
+  idleLv: { med: 4, body: 5, plan: 0 },
+  idleUpgCost: { med: 3513, body: 11595, plan: 180 },
+  combat: { active: false, enemyHp: 0, enemyMaxHp: 0, eName: '', ePower: 0, blocking: false },
+  storyShown: false,
+};
+
+// ============ HUD ============
+function updateHUD() {
+  document.getElementById('hud-coins').textContent = G.coins.toLocaleString();
+  document.getElementById('hud-xp').textContent = G.xp.toLocaleString();
+  document.getElementById('hud-pwr').textContent = G.power;
+  document.getElementById('shop-coins').textContent = G.coins.toLocaleString();
+  document.getElementById('xp-bar-text').textContent = G.xp.toLocaleString() + ' XP 可用';
+}
+
+// ============ TABS ============
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'train') renderStats();
+  if (name === 'inventory') renderInventory();
+  if (name === 'missions') renderMissions();
+}
+
+// ============ NOTIFY ============
+function notify(msg, type='success') {
+  const c = document.getElementById('notif-container');
+  const d = document.createElement('div');
+  d.className = 'notif notif-' + type;
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 3000);
+}
+
+// ============ HOME ============
+function claimReturn() {
+  G.coins += 500; G.xp += 200;
+  updateHUD();
+  notify('每日回歸！+$500 金幣，+200 XP', 'warn');
+}
+
+function doZoneTask() {
+  if (G.power < 280) { notify('威力不足！需要280', 'warn'); return; }
+  if (G.zoneTasks < G.zoneTasksMax) {
+    G.zoneTasks++;
+    let pct = Math.round(G.zoneTasks / G.zoneTasksMax * 100);
+    document.getElementById('zone-tasks').textContent = G.zoneTasks;
+    document.getElementById('zone-task-bar').style.width = pct + '%';
+    document.getElementById('zone-task-pct').textContent = pct + '%';
+    G.coins += 300; G.xp += 150; updateHUD();
+    notify('區域任務完成！+$300 +150XP');
+    if (G.zoneTasks >= G.zoneTasksMax && G.zoneScouts < G.zoneScoutsMax) {
+      setTimeout(() => showStory(), 800);
+    }
+  }
+  if (G.zoneScouts < G.zoneScoutsMax && G.zoneTasks >= 2) {
+    G.zoneScouts = 1;
+    document.getElementById('zone-scouts').textContent = 1;
+    document.getElementById('zone-scout-bar').style.width = '100%';
+    document.getElementById('zone-scout-pct').textContent = '100%';
+  }
+}
+
+// ============ IDLE ============
+const idleIntervals = {};
+function toggleIdle(key) {
+  G.idle[key] = !G.idle[key];
+  const btn = document.getElementById('idle-' + key + '-btn');
+  if (G.idle[key]) {
+    btn.textContent = '停止';
+    btn.className = 'btn-sm btn-red';
+    const xpMap = { med: 5, body: 8, plan: 3 };
+    const mults = { med: [1,1.2,1.4,1.6,2.4], body: [1,1.3,1.6,1.9,2.3,2.75], plan: [1] };
+    const lv = G.idleLv[key];
+    const mult = (mults[key][lv] || 1);
+    idleIntervals[key] = setInterval(() => {
+      G.xp += Math.round(xpMap[key] * mult);
+      updateHUD();
+      document.getElementById('idle-' + key + '-desc').textContent =
+        '運行中 | Lv.' + lv + ' XP x' + mult.toFixed(2) + ' | 升級 $' + G.idleUpgCost[key];
+    }, 3000);
+  } else {
+    clearInterval(idleIntervals[key]);
+    btn.textContent = '開始';
+    btn.className = 'btn-sm btn-green';
+    const lv = G.idleLv[key];
+    document.getElementById('idle-' + key + '-desc').textContent =
+      '閒置 | Lv.' + lv + ' | 升級 $' + G.idleUpgCost[key];
+  }
+}
+
+function upgradeIdle(key) {
+  const cost = G.idleUpgCost[key];
+  if (G.coins < cost) { notify('金幣不足！', 'warn'); return; }
+  G.coins -= cost;
+  G.idleLv[key]++;
+  G.idleUpgCost[key] = Math.round(cost * 2.5);
+  updateHUD();
+  notify(key + ' 升級至 Lv.' + G.idleLv[key] + '！');
+}
+
+// ============ TRAIN ============
+const statNames = { str:'力量', spd:'速度', end:'耐力', per:'感知', mana:'魔力' };
+const statDescs = { str:'物理傷害', spd:'閃避與速度', end:'最大HP與防禦', per:'暴擊與命中', mana:'戰鬥魔力池 (魔法)' };
+
+function renderStats() {
+  const el = document.getElementById('stats-list');
+  el.innerHTML = '';
+  Object.keys(G.stats).forEach(k => {
+    const v = G.stats[k];
+    const cost = G.statXpCost[k];
+    el.innerHTML += `
+      <div class="stat-row">
+        <div class="stat-header">
+          <span class="stat-name">${statNames[k]}</span>
+          <span class="stat-val">${v}</span>
+          <span class="stat-xpcost">${cost} XP/pt</span>
+        </div>
+        <div class="stat-desc">${statDescs[k]}</div>
+        <div class="stat-btns">
+          <button class="stat-btn" onclick="addStat('${k}',1)">+1</button>
+          <button class="stat-btn" onclick="addStat('${k}',10)">+10</button>
+          <button class="stat-btn" onclick="addStat('${k}',100)">+100</button>
+          <button class="stat-btn go" onclick="addStatMax('${k}')">MAX</button>
+        </div>
+      </div>`;
+  });
+}
+
+function addStat(k, amt) {
+  const cost = G.statXpCost[k] * amt;
+  if (G.xp < cost) { notify('XP不足！需要 ' + cost + ' XP', 'warn'); return; }
+  G.xp -= cost; G.stats[k] += amt;
+  G.power = Math.round(Object.values(G.stats).reduce((a,b)=>a+b,0) * 0.4);
+  updateHUD(); renderStats();
+  notify(`${statNames[k]} +${amt}！`, 'info');
+}
+
+function addStatMax(k) {
+  const perPt = G.statXpCost[k];
+  const pts = Math.floor(G.xp / perPt);
+  if (pts <= 0) { notify('XP不足！', 'warn'); return; }
+  addStat(k, pts);
+}
+
+// ============ INVENTORY ============
+const weapons = [
+  { name:"費爾特之風刃", rarity:"rare", dot:"dot-rare", bonus:"+20% 任務獎勵", src:"掠奪屋-惡棍掉落", equipped:false },
+  { name:"騎士之刃", rarity:"rare", dot:"dot-rare", bonus:"+18% 首領傷害", src:"埃爾薩·葛蘭希特掉落", equipped:false },
+  { name:"烏爾加姆毒牙匕首", rarity:"epic", dot:"dot-epic", bonus:"+25% 小首領傷害", src:"朱利斯試練掉落", equipped:false },
+  { name:"巫術因子印記", rarity:"mythic", dot:"dot-mythic", bonus:"+18% 全技能傷害", src:"每日市場", equipped:true },
+];
+function renderInventory() {
+  const el = document.getElementById('weapon-list');
+  el.innerHTML = '';
+  weapons.forEach((w,i) => {
+    el.innerHTML += `
+      <div class="item-row">
+        <div>
+          <div class="item-name" style="color:var(--${w.rarity});">
+            <span class="rarity-dot ${w.dot}"></span>${w.name}
+          </div>
+          <div class="item-meta">武器 | ${w.rarity === 'rare' ? '稀有' : w.rarity === 'epic' ? '史詩' : '神話'} | ${w.bonus}</div>
+          <div class="item-meta">來源：${w.src}</div>
+        </div>
+        ${w.equipped
+          ? `<span class="equipped-badge">已裝備</span>`
+          : `<button class="btn-sm btn-green" onclick="equipWeapon(${i})">裝備</button>`}
+      </div>`;
+  });
+  renderSkillSlots();
+}
+
+function equipWeapon(i) {
+  weapons.forEach(w => w.equipped = false);
+  weapons[i].equipped = true;
+  renderInventory();
+  notify('已裝備：' + weapons[i].name);
+}
+
+const allSkills = [
+  { name:'普通攻擊', desc:'標準攻擊' },
+  { name:'格擋', desc:'減少傷害' },
+  { name:'逃跑', desc:'逃離戰鬥' },
+  { name:'跳過回合', desc:'不做任何事' },
+  { name:'魔力爆發', desc:'魔力驅動' },
+  { name:'靈魂護盾', desc:'抵消一次攻擊' },
+];
+const equippedSkills = [0,1,2,3,4,5];
+
+function renderSkillSlots() {
+  const slots = document.getElementById('skill-slots');
+  slots.innerHTML = '';
+  for (let i=0; i<10; i++) {
+    const idx = equippedSkills[i];
+    if (idx !== undefined && allSkills[idx]) {
+      slots.innerHTML += `<div class="skill-slot filled">${allSkills[idx].name}</div>`;
+    } else {
+      slots.innerHTML += `<div class="skill-slot locked">🔒</div>`;
+    }
+  }
+  const lib = document.getElementById('skill-library');
+  lib.innerHTML = '<div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;letter-spacing:1px;text-transform:uppercase;">可用技能</div>';
+  allSkills.forEach((s, i) => {
+    lib.innerHTML += `
+      <div class="item-row" style="cursor:default;">
+        <div>
+          <div class="item-name">${s.name}</div>
+          <div class="item-meta">${s.desc}</div>
+        </div>
+      </div>`;
+  });
+}
+
+// ============ COMBAT ============
+function startCombat(name, power, hp, mana) {
+  const C = G.combat;
+  C.active = true;
+  C.eName = name;
+  C.ePower = power;
+  C.enemyHp = hp;
+  C.enemyMaxHp = hp;
+  C.blocking = false;
+  G.hp = G.maxHp;
+  G.manaPool = G.maxMana;
+
+  document.getElementById('combat-idle').style.display = 'none';
+  document.getElementById('combat-active').style.display = 'block';
+  document.getElementById('e-name').textContent = name;
+  updateCombatBars();
+  const log = document.getElementById('combat-log');
+  log.innerHTML = `<div class="log-line log-system">=== 戰鬥：${name} (威力：${power}) ===</div>`;
+  document.getElementById('combat-prompt').textContent = name + ' — 選擇技能';
+  setSkillBtns(true);
+}
+
+function updateCombatBars() {
+  const C = G.combat;
+  document.getElementById('p-hp-fill').style.width = (G.hp/G.maxHp*100) + '%';
+  document.getElementById('p-hp-text').textContent = G.hp + '/' + G.maxHp;
+  document.getElementById('p-mana-fill').style.width = (G.manaPool/G.maxMana*100) + '%';
+  document.getElementById('p-mana-text').textContent = G.manaPool + '/' + G.maxMana;
+  document.getElementById('e-hp-fill').style.width = (C.enemyHp/C.enemyMaxHp*100) + '%';
+  document.getElementById('e-hp-text').textContent = C.enemyHp + '/' + C.enemyMaxHp;
+}
+
+function logLine(text, cls='') {
+  const log = document.getElementById('combat-log');
+  log.innerHTML += `<div class="log-line ${cls}">${text}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+
+function setSkillBtns(en) {
+  document.querySelectorAll('.skill-combat-btn').forEach(b => b.disabled = !en);
+}
+
+function doAction(act) {
+  const C = G.combat;
+  if (!C.active) return;
+  setSkillBtns(false);
+  C.blocking = false;
+
+  // Player action
+  if (act === 'flee') {
+    logLine('你逃跑了！', 'log-system');
+    endCombat(false);
+    return;
+  }
+  if (act === 'skip') {
+    logLine('你跳過了回合', 'log-player');
+  } else if (act === 'block') {
+    C.blocking = true;
+    logLine('你擺出防禦姿態', 'log-player');
+  } else if (act === 'strike') {
+    const dmg = Math.round((G.stats.str * 0.8 + G.stats.per * 0.3) * (0.9 + Math.random()*0.2));
+    C.enemyHp = Math.max(0, C.enemyHp - dmg);
+    logLine(`你的普通攻擊造成 ${dmg} 傷害！`, 'log-player');
+    if (C.enemyHp <= 0) { updateCombatBars(); endCombat(true); return; }
+  } else if (act === 'mana') {
+    if (G.manaPool < 10) { logLine('魔力不足！', 'log-system'); setSkillBtns(true); return; }
+    G.manaPool -= 10;
+    const dmg = Math.round(G.stats.str * 1.4 * (0.9 + Math.random()*0.2));
+    C.enemyHp = Math.max(0, C.enemyHp - dmg);
+    logLine(`魔力爆發造成 ${dmg} 傷害！`, 'log-player');
+    if (C.enemyHp <= 0) { updateCombatBars(); endCombat(true); return; }
+  } else if (act === 'spirit') {
+    if (G.manaPool < 10) { logLine('魔力不足！', 'log-system'); setSkillBtns(true); return; }
+    G.manaPool -= 10;
+    logLine('靈魂護盾啟動！下次攻擊將被抵消', 'log-player');
+    C.blocking = true;
+  }
+
+  // Enemy turn
+  setTimeout(() => {
+    const eDmg = Math.round(C.ePower * 0.15 * (0.8 + Math.random()*0.4));
+    if (C.blocking) {
+      logLine(`${C.eName} 攻擊！被格擋！`, 'log-enemy');
+    } else {
+      G.hp = Math.max(0, G.hp - eDmg);
+      logLine(`${C.eName} 攻擊造成 ${eDmg} 傷害！`, 'log-enemy');
+    }
+    updateCombatBars();
+    if (G.hp <= 0) { endCombat(false); return; }
+    setSkillBtns(true);
+  }, 600);
+  updateCombatBars();
+}
+
+function endCombat(won) {
+  G.combat.active = false;
+  if (won) {
+    const reward = Math.round(G.combat.ePower * 2);
+    const xpReward = Math.round(G.combat.ePower * 1.5);
+    G.coins += reward;
+    G.xp += xpReward;
+    updateHUD();
+    logLine(`勝利！獲得 $${reward} 金幣 + ${xpReward} XP`, 'log-system');
+    // zone scout
+    if (G.combat.eName.includes('偵察') && G.zoneScouts < 1) {
+      G.zoneScouts = 1;
+      document.getElementById('zone-scouts').textContent = 1;
+      document.getElementById('zone-scout-bar').style.width = '100%';
+      document.getElementById('zone-scout-pct').textContent = '100%';
+    }
+    notify('戰鬥勝利！+$' + reward + ' +' + xpReward + 'XP');
+    setTimeout(() => {
+      document.getElementById('combat-idle').style.display = 'block';
+      document.getElementById('combat-active').style.display = 'none';
+    }, 2500);
+    if (!G.storyShown && G.zoneTasks >= 2) {
+      G.storyShown = true;
+      setTimeout(showStory, 3000);
+    }
+  } else {
+    logLine('你被擊敗了...或逃走了', 'log-system');
+    G.hp = G.maxHp;
+    setTimeout(() => {
+      document.getElementById('combat-idle').style.display = 'block';
+      document.getElementById('combat-active').style.display = 'none';
+    }, 1500);
+  }
+}
+
+// ============ STORY ============
+function showStory() {
+  document.getElementById('story-modal').classList.add('open');
+  document.getElementById('modal-choices').innerHTML = `
+    <button class="modal-choice" onclick="storyChoice('wrath')">
+      我們現在攔截。
+      <span class="pull">路線牽引：憤怒 +2</span>
+    </button>
+    <button class="modal-choice" onclick="storyChoice('greed')">
+      我們先引誘他們。
+      <span class="pull">路線牽引：貪婪 +2</span>
+    </button>`;
+}
+
+function storyChoice(pull) {
+  closeModal();
+  if (pull === 'wrath') {
+    notify('選擇了憤怒路線！路線牽引：憤怒 +2', 'warn');
+  } else {
+    notify('選擇了貪婪路線！路線牽引：貪婪 +2', 'warn');
+  }
+  G.xp += 300; updateHUD();
+}
+
+function closeModal() {
+  document.getElementById('story-modal').classList.remove('open');
+}
+
+// ============ SHOP ============
+function buyItem(name, cost) {
+  if (G.coins < cost) { notify('金幣不足！', 'warn'); return; }
+  G.coins -= cost; updateHUD();
+  notify('購買：' + name + '！');
+}
+
+function doRelic() {
+  if (G.coins < 12000) { notify('金幣不足！需要 $12,000', 'warn'); return; }
+  G.coins -= 12000; updateHUD();
+  const relics = ['普通遺物','不常見遺物','稀有遺物','史詩遺物','傳說遺物'];
+  const weights = [0.4, 0.3, 0.2, 0.08, 0.02];
+  const r = Math.random();
+  let acc = 0;
+  let relic = relics[0];
+  for (let i=0;i<weights.length;i++) { acc += weights[i]; if (r<acc){ relic=relics[i]; break; } }
+  notify('遺物抽取：獲得 ' + relic + '！', relic.includes('傳') ? 'warn' : 'info');
+}
+
+// ============ BLESSING ============
+function rollBlessing() {
+  const blessings = ['靈魂親和','龍之恩寵','騎士之姿','巫術因子','黑暗意志','神聖光輝'];
+  const b = blessings[Math.floor(Math.random() * blessings.length)];
+  notify('抽到祝福：' + b, 'warn');
+}
+
+// ============ MISSIONS ============
+const missionData = [
+  { name:'幻翼公路巡邏', desc:'在第7區巡邏並舉報可疑活動', reward:'$450, 120XP', power: 200 },
+  { name:'邪教信使追蹤', desc:'找到並攔截邪教信使', reward:'$800, 250XP', power: 300 },
+  { name:'護送受傷的騎士', desc:'護送受傷的騎士回到營地', reward:'$600, 180XP', power: 150 },
+  { name:'收集草藥', desc:'為魯古尼卡醫者收集治療草藥', reward:'$300, 80XP', power: 100 },
+];
+
+function renderMissions() {
+  const el = document.getElementById('missions-list');
+  el.innerHTML = '';
+  missionData.forEach((m, i) => {
+    el.innerHTML += `
+      <div class="idle-row">
+        <div style="flex:1;">
+          <div class="idle-name">${m.name}</div>
+          <div class="item-meta">${m.desc}</div>
+          <div class="item-meta" style="color:var(--accent-green);">獎勵：${m.reward} | 所需威力：${m.power}</div>
+        </div>
+        <button class="btn-sm btn-green" onclick="doMission(${i})">執行</button>
+      </div>`;
+  });
+}
+
+function doMission(i) {
+  const m = missionData[i];
+  if (G.power < m.power) { notify('威力不足！需要 ' + m.power, 'warn'); return; }
+  const rewardCoins = parseInt(m.reward.replace(/[^0-9]/g,''));
+  G.coins += rewardCoins;
+  G.xp += 150;
+  updateHUD();
+  notify('任務完成：' + m.name);
+}
+
+// ============ INIT ============
+updateHUD();
+renderInventory();
+</script>
+</body>
+</html>
